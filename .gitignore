@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+.env
+instance/
+*.db
+uploads/*
+!uploads/.gitkeep
+.vscode/
+.idea/
+sample_resume.txt

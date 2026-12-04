@@ -1,0 +1,10 @@
+{
+  "Programming": ["python", "java", "c", "c++", "javascript", "typescript", "go", "kotlin"],
+  "Core CS": ["dsa", "data structures", "algorithms", "oop", "operating system", "dbms", "computer networks", "system design", "competitive programming"],
+  "Web": ["html", "css", "react", "redux", "angular", "node.js", "express.js", "django", "flask", "spring boot", "rest api", "tailwind css", "jwt", "socket.io"],
+  "Database": ["sql", "mysql", "postgresql", "mongodb"],
+  "Data and AI": ["machine learning", "deep learning", "pandas", "numpy", "statistics", "tensorflow", "pytorch", "nlp", "data visualization"],
+  "Cloud and DevOps": ["git", "github", "docker", "kubernetes", "aws", "azure", "linux", "ci/cd", "postman"],
+  "Security": ["networking", "ethical hacking", "cryptography", "wireshark", "burp suite"],
+  "Soft skills": ["communication", "aptitude", "teamwork", "problem solving", "leadership"]
+}

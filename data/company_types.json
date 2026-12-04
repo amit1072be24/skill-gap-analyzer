@@ -1,0 +1,26 @@
+{
+  "Product-based": {
+    "examples": ["Google", "Amazon", "Microsoft", "Adobe"],
+    "skills": {"dsa": 5, "algorithms": 4, "oop": 3, "system design": 4, "competitive programming": 3, "problem solving": 4, "dbms": 2, "operating system": 2, "python": 2, "java": 2, "c++": 2}
+  },
+  "Service-based": {
+    "examples": ["TCS", "Infosys", "Wipro", "Cognizant"],
+    "skills": {"java": 4, "python": 3, "sql": 4, "oop": 3, "dbms": 3, "aptitude": 4, "communication": 4, "html": 2, "teamwork": 2}
+  },
+  "Startup": {
+    "examples": [],
+    "skills": {"javascript": 4, "react": 4, "node.js": 3, "git": 3, "rest api": 4, "mongodb": 3, "docker": 2, "aws": 2, "problem solving": 3, "communication": 2}
+  },
+  "Data/AI": {
+    "examples": ["Fractal", "Mu Sigma", "Tiger Analytics"],
+    "skills": {"python": 5, "machine learning": 5, "pandas": 4, "numpy": 4, "statistics": 4, "sql": 3, "data visualization": 3, "deep learning": 3, "tensorflow": 2, "pytorch": 2}
+  },
+  "Cybersecurity": {
+    "examples": [],
+    "skills": {"networking": 4, "linux": 4, "ethical hacking": 5, "cryptography": 3, "python": 2, "wireshark": 3, "burp suite": 3, "operating system": 2}
+  },
+  "Cloud/DevOps": {
+    "examples": [],
+    "skills": {"linux": 4, "docker": 5, "kubernetes": 4, "aws": 4, "ci/cd": 4, "git": 3, "python": 2, "networking": 2}
+  }
+}

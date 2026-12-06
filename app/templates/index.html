@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Analyse your resume</h1>
+  <p class="muted">Upload a PDF, DOCX or TXT resume, or paste the text. You will get a match percentage for six company types, your skill gap, and what to learn first.</p>
+
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+  <form method="post" action="{{ url_for('analyze_resume') }}" enctype="multipart/form-data">
+    <label for="resume_file">Resume file (PDF, DOCX, TXT, max 5 MB)</label>
+    <input type="file" id="resume_file" name="resume_file" accept=".pdf,.docx,.txt">
+
+    <div class="or">or paste your resume text</div>
+
+    <label for="resume_text" class="sr">Resume text</label>
+    <textarea id="resume_text" name="resume_text" rows="10" placeholder="Paste your resume text here..."></textarea>
+
+    <button type="submit" class="btn">Analyse resume</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Your result - Skill Gap Analyzer{% endblock %}
+{% block content %}
+
+{% if not result.best %}
+<section class="card">
+  <h1>No known skills found</h1>
+  <p class="muted">We could not find any skills from our database in this resume. Check that the file has readable text (not a scanned image) and lists your skills.</p>
+  <a class="btn" href="{{ url_for('index') }}">Try again</a>
+</section>
+{% else %}
+
+<section class="card hero">
+  <p class="muted">Best fit for your resume</p>
+  <h1>{{ result.best.company_type }} <span class="score">{{ result.best.score }}%</span></h1>
+  {% if result.best.examples %}<p class="muted">Examples: {{ result.best.examples | join(', ') }}</p>{% endif %}
+  <a class="btn secondary" href="{{ url_for('index') }}">Analyse another resume</a>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <h2>Match by company type</h2>
+    <canvas id="matchChart" height="220"></canvas>
+  </div>
+  <div class="card">
+    <h2 id="gapTitle">Skills have vs lack</h2>
+    <canvas id="gapChart" height="220"></canvas>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Skill gap for any company type</h2>
+  <div class="tabs" role="tablist">
+    {% for r in result.ranking %}
+    <button type="button" class="tab{% if r.company_type == active %} active{% endif %}" data-company="{{ r.company_type }}">
+      {{ r.company_type }} <small>{{ r.score }}%</small>
+    </button>
+    {% endfor %}
+  </div>
+
+  {% for r in result.ranking %}
+  <div class="panel{% if r.company_type != active %} hidden{% endif %}" data-panel="{{ r.company_type }}">
+    <div class="two">
+      <div>
+        <h3>Skills you have ({{ r.have | length }})</h3>
+        <p>{% for s in r.have %}<span class="chip good">{{ s }}</span>{% else %}<span class="muted">None yet</span>{% endfor %}</p>
+      </div>
+      <div>
+        <h3>Skills you lack ({{ r.missing | length }})</h3>
+        <p>{% for s, w, p in r.missing %}<span class="chip bad {{ p | lower }}">{{ s }} &middot; {{ p }}</span>{% else %}<span class="muted">Nothing missing. Great!</span>{% endfor %}</p>
+      </div>
+    </div>
+
+    {% if plans[r.company_type] %}
+    <h3>What to learn first</h3>
+    <table>
+      <thead><tr><th>Skill</th><th>Priority</th><th>Learn from</th><th>Practice</th><th>Weeks</th></tr></thead>
+      <tbody>
+      {% for s in plans[r.company_type] %}
+        <tr><td>{{ s.skill }}</td><td>{{ s.priority }}</td><td>{{ s.learn or '-' }}</td><td>{{ s.practice or '-' }}</td><td>{{ s.weeks or '-' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">Weeks are rough estimates for a beginner studying part-time.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+<section class="grid">
+  <div class="card">
+    <h2>All skills found ({{ result.skills | length }})</h2>
+    {% for category, items in skills_by_category.items() %}
+      <p><strong>{{ category }}:</strong> {% for s in items %}<span class="chip">{{ s }}</span>{% endfor %}</p>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h2>Resume check</h2>
+    <p><strong>Sections found:</strong> {% for s in sections %}<span class="chip">{{ s }}</span>{% else %}<span class="muted">none detected</span>{% endfor %}</p>
+    <p><strong>Contact links:</strong>
+      {% for name, ok in checks %}<span class="chip {{ 'good' if ok else 'bad' }}">{{ name }} {{ 'found' if ok else 'missing' }}</span>{% endfor %}
+    </p>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const ranking = {{ result.ranking | tojson }};
+  const byName = Object.fromEntries(ranking.map(r => [r.company_type, r]));
+
+  new Chart(document.getElementById('matchChart'), {
+    type: 'bar',
+    data: {
+      labels: ranking.map(r => r.company_type),
+      datasets: [{ label: 'Match %', data: ranking.map(r => r.score), backgroundColor: '#4f46e5' }]
+    },
+    options: { indexAxis: 'y', scales: { x: { min: 0, max: 100 } }, plugins: { legend: { display: false } } }
+  });
+
+  const gapChart = new Chart(document.getElementById('gapChart'), {
+    type: 'doughnut',
+    data: { labels: ['Have', 'Lack'], datasets: [{ data: [0, 0], backgroundColor: ['#16a34a', '#dc2626'] }] }
+  });
+
+  function show(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.company === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== name));
+    const r = byName[name];
+    gapChart.data.datasets[0].data = [r.have.length, r.missing.length];
+    gapChart.update();
+    document.getElementById('gapTitle').textContent = 'Skills have vs lack: ' + name;
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => show(t.dataset.company)));
+  show({{ active | tojson }});
+</script>
+{% endif %}
+{% endblock %}

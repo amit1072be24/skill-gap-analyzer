@@ -1,22 +1,59 @@
-"""Part 4: Flask web app - upload a resume, see the match and skill gap."""
+"""Flask web app: upload a resume, see the match and skill gap, save your history."""
+import os
+import secrets
 import uuid
 from pathlib import Path
 
-from flask import Flask, render_template, request
+from flask import Flask, g, render_template, request
 from werkzeug.utils import secure_filename
 
-from core.matcher import analyze, suggestions
+from core.matcher import analyze
 from core.resume_reader import SUPPORTED, parse_resume, parse_text
+
+from . import auth, db, history
+from .results import group_by_category, result_context, save_analysis
+from .security import check_csrf, csrf_token
 
 ROOT = Path(__file__).resolve().parent.parent
 UPLOAD_DIR = ROOT / "uploads"
 MAX_MB = 5
 
 
-def create_app():
-    app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = MAX_MB * 1024 * 1024
+def _load_secret_key(app) -> str:
+    """Use SECRET_KEY from the environment, or create one and keep it in instance/."""
+    key = os.environ.get("SECRET_KEY")
+    if key:
+        return key
+    folder = Path(app.instance_path)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "secret_key"
+    if path.exists():
+        return path.read_text().strip()
+    key = secrets.token_hex(32)
+    path.write_text(key)
+    return key
+
+
+def create_app(config=None):
+    app = Flask(__name__, instance_path=str(ROOT / "instance"))
+    app.config.update(
+        MAX_CONTENT_LENGTH=MAX_MB * 1024 * 1024,
+        DATABASE=str(Path(app.instance_path) / "skillgap.db"),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("HTTPS_ONLY") == "1",   # set when deployed with https
+    )
+    if config:
+        app.config.update(config)
+    if not app.config.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = _load_secret_key(app)
+
     UPLOAD_DIR.mkdir(exist_ok=True)
+    db.init_db(app)
+    app.jinja_env.globals["csrf_token"] = csrf_token
+    app.before_request(check_csrf)
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(history.bp)
 
     def show_error(message, status=400):
         return render_template("index.html", error=message), status
@@ -43,8 +80,10 @@ def create_app():
         pasted = request.form.get("resume_text", "").strip()
         try:
             if file and file.filename:
+                source_name = secure_filename(file.filename)[:80] or "resume"
                 parsed = parse_upload(file)
             elif pasted:
+                source_name = "Pasted text"
                 parsed = parse_text(pasted)
             else:
                 return show_error("Please upload a resume file or paste your resume text.")
@@ -55,28 +94,38 @@ def create_app():
             return show_error("Sorry, this file could not be read. Try another file or paste the text.")
 
         result = analyze(parsed["skills"])
-        plans = {r["company_type"]: suggestions(r["missing"]) for r in result["ranking"]}
         contact = parsed["contact"]
-        checks = [
-            ("Email", bool(contact["email"])), ("Phone", bool(contact["phone"])),
-            ("GitHub", bool(contact["github"])), ("LinkedIn", bool(contact["linkedin"])),
-        ]
-        return render_template(
-            "result.html", result=result, plans=plans, checks=checks,
-            sections=[s for s in parsed["sections"] if s != "header"],
-            skills_by_category=_group_by_category(parsed["skills"]),
-            active=(result["best"] or result["ranking"][0])["company_type"],
-        )
+        checks = [("Email", bool(contact["email"])), ("Phone", bool(contact["phone"])),
+                  ("GitHub", bool(contact["github"])), ("LinkedIn", bool(contact["linkedin"]))]
+        sections = [s for s in parsed["sections"] if s != "header"]
+        categories = group_by_category(parsed["skills"])
+
+        saved = False
+        if g.user and result["best"]:
+            save_analysis(g.user["id"], source_name, result, checks, sections, categories)
+            saved = True
+        return render_template("result.html", saved=saved,
+                               **result_context(result, checks, sections, categories))
+
+    @app.after_request
+    def add_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        if g.get("user") and request.endpoint != "static":
+            response.headers["Cache-Control"] = "no-store"   # private pages are not cached
+        return response
+
+    @app.errorhandler(400)
+    def bad_request(_):
+        return show_error("Your session expired or the form was invalid. Please try again.", 400)
 
     @app.errorhandler(413)
     def too_large(_):
         return show_error(f"File is too large. Maximum size is {MAX_MB} MB.", 413)
 
+    @app.errorhandler(404)
+    def not_found(_):
+        return render_template("error.html", message="Page not found."), 404
+
     return app
-
-
-def _group_by_category(skills: dict) -> dict:
-    grouped = {}
-    for skill, category in skills.items():
-        grouped.setdefault(category, []).append(skill)
-    return {c: sorted(v) for c, v in sorted(grouped.items())}

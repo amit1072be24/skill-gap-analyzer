@@ -10,6 +10,14 @@
 </section>
 {% else %}
 
+{% if view_only %}
+<div class="notice info">Saved analysis from {{ created }} &middot; <a href="{{ url_for('history.list_history') }}">Back to history</a></div>
+{% elif saved %}
+<div class="notice success">Saved to your history. <a href="{{ url_for('history.list_history') }}">View history</a></div>
+{% elif not g.user %}
+<div class="notice info">Want to track your progress? <a href="{{ url_for('auth.login') }}">Log in</a> or <a href="{{ url_for('auth.register') }}">register</a> to save your results.</div>
+{% endif %}
+
 <section class="card hero">
   <p class="muted">Best fit for your resume</p>
   <h1>{{ result.best.company_type }} <span class="score">{{ result.best.score }}%</span></h1>

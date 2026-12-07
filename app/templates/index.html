@@ -7,6 +7,7 @@
   {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
 
   <form method="post" action="{{ url_for('analyze_resume') }}" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <label for="resume_file">Resume file (PDF, DOCX, TXT, max 5 MB)</label>
     <input type="file" id="resume_file" name="resume_file" accept=".pdf,.docx,.txt">
 

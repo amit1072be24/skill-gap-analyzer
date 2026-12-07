@@ -30,6 +30,10 @@ venv\Scripts\activate          # Windows
 source venv/bin/activate       # Mac/Linux
 pip install -r requirements.txt
 python -m core.skill_extractor
+python -m core.resume_reader path/to/your_resume.pdf
+python -m core.matcher sample_resume.txt
+python run.py          # then open http://127.0.0.1:5000
+python -m unittest discover tests
 ```
 
 ## Project structure
@@ -37,17 +41,29 @@ python -m core.skill_extractor
 skill-gap-analyzer/
   core/        skill extraction, resume reader, matching engine
   data/        skills.json, company_types.json
-  app/         Flask app and templates
+  app/         Flask app: routes, login, database, templates, styles
+  run.py       starts the web app
+  tests/       unit tests
   uploads/     uploaded resumes (not tracked by git)
 ```
 
 ## Status
 - [x] Skills database and skill extractor
-- [ ] Resume reader (PDF/DOCX)
-- [ ] Matching engine and skill gap report
-- [ ] Web app, login, database
+- [x] Resume reader (PDF/DOCX/TXT), section detection, contact extraction
+- [x] Matching engine and skill gap report
+- [x] Web app: upload page, result page, charts, skill gap for any company type
+- [x] Login system and SQLite database (register, login, saved history, progress chart)
 - [ ] Roadmap and resume score
 - [ ] Admin panel and placement dashboard
+
+## Security
+- Passwords are hashed (never stored as plain text) and checked in constant time
+- CSRF token on every form, session cookie is HttpOnly and SameSite
+- All database queries are parameterised (no SQL injection)
+- Users can only open or delete their own saved analyses
+- Login attempts are limited (5 wrong tries per 5 minutes)
+- Uploaded resumes are deleted straight after analysis
+- Set `SECRET_KEY` (and `HTTPS_ONLY=1` when deployed with https) as environment variables in production
 
 ## Future scope
 Job-description matching, live job listings, ML-based skill ranking.

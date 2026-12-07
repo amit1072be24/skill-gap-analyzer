@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}My history - Skill Gap Analyzer{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>My history</h1>
+  {% if rows %}
+    <p class="muted">Your last {{ rows | length }} saved analyses (the newest 50 are kept).</p>
+    {% if rows | length > 1 %}
+      <h2>Best match over time</h2>
+      <canvas id="progressChart" height="120"></canvas>
+    {% endif %}
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Date</th><th>Resume</th><th>Best fit</th><th>Match</th><th>Skills</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r.created_at[:10] }}</td>
+          <td>{{ r.source_name }}</td>
+          <td>{{ r.best_company }}</td>
+          <td>{{ r.best_score }}%</td>
+          <td>{{ r.skill_count }}</td>
+          <td class="actions">
+            <a href="{{ url_for('history.view', analysis_id=r.id) }}">View</a>
+            <form method="post" action="{{ url_for('history.delete', analysis_id=r.id) }}" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button type="submit" class="linklike danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% else %}
+    <p class="muted">Nothing saved yet. Analyse a resume while logged in and it will appear here.</p>
+  {% endif %}
+  <a class="btn" href="{{ url_for('index') }}">Analyse a resume</a>
+</section>
+
+{% if rows | length > 1 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const points = {{ points | tojson }};
+  new Chart(document.getElementById('progressChart'), {
+    type: 'line',
+    data: {
+      labels: points.map(p => p.label),
+      datasets: [{ label: 'Best match %', data: points.map(p => p.score), borderColor: '#4f46e5', tension: 0.25, fill: false }]
+    },
+    options: { scales: { y: { min: 0, max: 100 } }, plugins: { legend: { display: false } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

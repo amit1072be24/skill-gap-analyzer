@@ -1,0 +1,52 @@
+"""SQLite database helpers (sqlite3 is built into Python, nothing to install)."""
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from flask import current_app, g
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT NOT NULL,
+    email         TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'student',
+    created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS analyses (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    source_name  TEXT NOT NULL,
+    best_company TEXT,
+    best_score   REAL,
+    skill_count  INTEGER NOT NULL,
+    data         TEXT NOT NULL,
+    created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_analyses_user ON analyses(user_id, id);
+"""
+
+
+def get_db():
+    """One connection per request, reused by every query in that request."""
+    if "db" not in g:
+        g.db = sqlite3.connect(current_app.config["DATABASE"])
+        g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
+    return g.db
+
+
+def close_db(_error=None):
+    conn = g.pop("db", None)
+    if conn is not None:
+        conn.close()
+
+
+def init_db(app):
+    """Create the tables if they do not exist yet."""
+    Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(app.config["DATABASE"])) as conn:
+        conn.executescript(SCHEMA)
+        conn.commit()
+    app.teardown_appcontext(close_db)

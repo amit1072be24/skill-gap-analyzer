@@ -10,8 +10,26 @@
   <header class="topbar">
     <a class="brand" href="{{ url_for('index') }}">Skill Gap Analyzer</a>
     <span class="tagline">Find your best-fit company type and the skills you still need</span>
+    <nav class="nav">
+      {% if g.user %}
+        <span>Hi, {{ g.user.name }}</span>
+        <a href="{{ url_for('history.list_history') }}">My history</a>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="linklike">Log out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}">Log in</a>
+        <a href="{{ url_for('auth.register') }}">Register</a>
+      {% endif %}
+    </nav>
   </header>
   <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="notice {{ category }}" role="status">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">Your resume is analysed in memory and the uploaded file is deleted straight after.</footer>

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+{% if g.user %}
 <section class="card">
   <h1>Analyse your resume</h1>
   <p class="muted">Upload a PDF, DOCX or TXT resume, or paste the text. You will get a match percentage for six company types, your skill gap, and what to learn first.</p>
@@ -19,4 +20,14 @@
     <button type="submit" class="btn">Analyse resume</button>
   </form>
 </section>
+{% else %}
+<section class="card narrow">
+  <h1>Skill Gap Analyzer</h1>
+  <p class="muted">Upload your resume and see which company type suits you best, which skills you already have, and which ones you still need to learn.</p>
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <p>Please log in or create a free account to analyse your resume and save your results.</p>
+  <a class="btn" href="{{ url_for('auth.login') }}">Log in</a>
+  <a class="btn secondary" href="{{ url_for('auth.register') }}">Register</a>
+</section>
+{% endif %}
 {% endblock %}

@@ -2,7 +2,7 @@
 import io
 import unittest
 
-from tests.helpers import make_app, post
+from tests.helpers import login, make_app, post, register
 
 RESUME = """Asha Verma
 asha@example.com
@@ -16,6 +16,8 @@ Chat app using Node.js and MongoDB
 class TestWebApp(unittest.TestCase):
     def setUp(self):
         self.client = make_app().test_client()
+        register(self.client)          # analysing needs an account
+        login(self.client)
 
     def test_home_page(self):
         r = self.client.get("/")
@@ -26,13 +28,14 @@ class TestWebApp(unittest.TestCase):
         r = post(self.client, "/analyze", {"resume_text": RESUME})
         self.assertEqual(r.status_code, 200)
         self.assertIn(b"Best fit for your resume", r.data)
-        self.assertIn(b"Log in", r.data)            # guest is invited to log in
+        self.assertIn(b"Saved to your history", r.data)
 
     def test_txt_upload(self):
         r = post(self.client, "/analyze", {"resume_file": (io.BytesIO(RESUME.encode()), "resume.txt")},
                  content_type="multipart/form-data")
         self.assertEqual(r.status_code, 200)
-        self.assertIn(b"What to learn first", r.data)
+        self.assertIn(b"Your learning roadmap", r.data)
+        self.assertIn(b"Resume score and ATS check", r.data)
 
     def test_empty_submission(self):
         r = post(self.client, "/analyze", {})

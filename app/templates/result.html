@@ -14,8 +14,6 @@
 <div class="notice info">Saved analysis from {{ created }} &middot; <a href="{{ url_for('history.list_history') }}">Back to history</a></div>
 {% elif saved %}
 <div class="notice success">Saved to your history. <a href="{{ url_for('history.list_history') }}">View history</a></div>
-{% elif not g.user %}
-<div class="notice info">Want to track your progress? <a href="{{ url_for('auth.login') }}">Log in</a> or <a href="{{ url_for('auth.register') }}">register</a> to save your results.</div>
 {% endif %}
 
 <section class="card hero">
@@ -37,7 +35,7 @@
 </section>
 
 <section class="card">
-  <h2>Skill gap for any company type</h2>
+  <h2>Skill gap and roadmap for any company type</h2>
   <div class="tabs" role="tablist">
     {% for r in result.ranking %}
     <button type="button" class="tab{% if r.company_type == active %} active{% endif %}" data-company="{{ r.company_type }}">
@@ -59,29 +57,66 @@
       </div>
     </div>
 
-    {% if plans[r.company_type] %}
-    <h3>What to learn first</h3>
+    {% set rm = roadmaps[r.company_type] %}
+    {% if rm.steps %}
+    <h3>Your learning roadmap: about {{ rm.total_weeks }} weeks ({{ rm.total_months }} months)</h3>
+    <div class="scroll">
     <table>
-      <thead><tr><th>Skill</th><th>Priority</th><th>Learn from</th><th>Practice</th><th>Weeks</th></tr></thead>
+      <thead><tr><th>When</th><th>Skill</th><th>Priority</th><th>Learn from</th><th>Practice</th></tr></thead>
       <tbody>
-      {% for s in plans[r.company_type] %}
-        <tr><td>{{ s.skill }}</td><td>{{ s.priority }}</td><td>{{ s.learn or '-' }}</td><td>{{ s.practice or '-' }}</td><td>{{ s.weeks or '-' }}</td></tr>
+      {% for s in rm.steps %}
+        <tr><td class="nowrap">{{ s.label }}</td><td>{{ s.skill }}</td><td>{{ s.priority }}</td><td>{{ s.learn or '-' }}</td><td>{{ s.practice or '-' }}</td></tr>
       {% endfor %}
       </tbody>
     </table>
-    <p class="muted small">Weeks are rough estimates for a beginner studying part-time.</p>
+    </div>
+    <p class="muted small">Rough estimates for a beginner studying part-time. Skills are ordered by importance, and basics come before the skills that build on them (for example JavaScript before React).</p>
     {% endif %}
   </div>
   {% endfor %}
 </section>
 
-<section class="grid">
+{% if resume_score %}
+<section class="card">
+  <h2>Resume score and ATS check</h2>
+  <div class="scorebox">
+    <span class="bignum">{{ resume_score.score }}</span><span class="muted">/ 100</span>
+    <span class="chip">{{ resume_score.grade }}</span>
+  </div>
+  <div class="bar" aria-hidden="true"><div class="fill" style="width: {{ resume_score.score }}%"></div></div>
+
+  {% if resume_score.top_tips %}
+  <h3>Fix these first</h3>
+  <ol>{% for t in resume_score.top_tips %}<li>{{ t }}</li>{% endfor %}</ol>
+  {% else %}
+  <p class="muted">Great work, no major problems found.</p>
+  {% endif %}
+
+  <details>
+    <summary>See the full breakdown</summary>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Area</th><th>Check</th><th>Points</th><th>Tip</th></tr></thead>
+      <tbody>
+      {% for c in resume_score.checks %}
+        <tr><td>{{ c.group }}</td><td>{{ c.name }}</td><td class="nowrap">{{ c.points }} / {{ c.max }}</td><td>{{ c.tip or 'Good' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  <p class="muted small">This is a rule-based estimate of how readable and complete your resume is. It is not a real company ATS, but it checks the things most ATS tools look for.</p>
+</section>
+{% endif %}
+
+<section class="{{ 'grid' if not resume_score else '' }}">
   <div class="card">
     <h2>All skills found ({{ result.skills | length }})</h2>
     {% for category, items in skills_by_category.items() %}
       <p><strong>{{ category }}:</strong> {% for s in items %}<span class="chip">{{ s }}</span>{% endfor %}</p>
     {% endfor %}
   </div>
+  {% if not resume_score %}
   <div class="card">
     <h2>Resume check</h2>
     <p><strong>Sections found:</strong> {% for s in sections %}<span class="chip">{{ s }}</span>{% else %}<span class="muted">none detected</span>{% endfor %}</p>
@@ -89,6 +124,7 @@
       {% for name, ok in checks %}<span class="chip {{ 'good' if ok else 'bad' }}">{{ name }} {{ 'found' if ok else 'missing' }}</span>{% endfor %}
     </p>
   </div>
+  {% endif %}
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>

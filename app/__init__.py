@@ -9,8 +9,10 @@ from werkzeug.utils import secure_filename
 
 from core.matcher import analyze
 from core.resume_reader import SUPPORTED, parse_resume, parse_text
+from core.resume_score import score_resume
 
 from . import auth, db, history
+from .auth import login_required
 from .results import group_by_category, result_context, save_analysis
 from .security import check_csrf, csrf_token
 
@@ -75,6 +77,7 @@ def create_app(config=None):
         return render_template("index.html")
 
     @app.post("/analyze")
+    @login_required
     def analyze_resume():
         file = request.files.get("resume_file")
         pasted = request.form.get("resume_text", "").strip()
@@ -99,13 +102,14 @@ def create_app(config=None):
                   ("GitHub", bool(contact["github"])), ("LinkedIn", bool(contact["linkedin"]))]
         sections = [s for s in parsed["sections"] if s != "header"]
         categories = group_by_category(parsed["skills"])
+        resume_score = score_resume(parsed)
 
         saved = False
-        if g.user and result["best"]:
-            save_analysis(g.user["id"], source_name, result, checks, sections, categories)
+        if result["best"]:          # nothing useful to save when no skills were found
+            save_analysis(g.user["id"], source_name, result, checks, sections, categories, resume_score)
             saved = True
         return render_template("result.html", saved=saved,
-                               **result_context(result, checks, sections, categories))
+                               **result_context(result, checks, sections, categories, resume_score))
 
     @app.after_request
     def add_headers(response):

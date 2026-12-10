@@ -18,13 +18,22 @@ def _own_row(analysis_id):
     return row
 
 
+def _with_resume_score(row):
+    """Older saved rows have no resume score, so this stays None for them."""
+    try:
+        row["resume_score"] = (json.loads(row.pop("data")).get("resume_score") or {}).get("score")
+    except (ValueError, AttributeError):
+        row["resume_score"] = None
+    return row
+
+
 @bp.route("/")
 @login_required
 def list_history():
     rows = get_db().execute(
-        "SELECT id, source_name, best_company, best_score, skill_count, created_at "
+        "SELECT id, source_name, best_company, best_score, skill_count, created_at, data "
         "FROM analyses WHERE user_id = ? ORDER BY id DESC", (g.user["id"],)).fetchall()
-    rows = [dict(r) for r in rows]
+    rows = [_with_resume_score(dict(r)) for r in rows]
     points = [{"label": f"{r['created_at'][:10]} {r['best_company']}", "score": r["best_score"]}
               for r in reversed(rows)]
     return render_template("history.html", rows=rows, points=points)
@@ -36,7 +45,8 @@ def view(analysis_id):
     row = _own_row(analysis_id)
     try:
         data = json.loads(row["data"])
-        ctx = result_context(data["result"], data["checks"], data["sections"], data["categories"])
+        ctx = result_context(data["result"], data["checks"], data["sections"], data["categories"],
+                             data.get("resume_score"))
     except (ValueError, KeyError, TypeError):
         abort(404)
     return render_template("result.html", view_only=True, created=row["created_at"][:10], **ctx)

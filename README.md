@@ -53,7 +53,7 @@ skill-gap-analyzer/
 - [x] Matching engine and skill gap report
 - [x] Web app: upload page, result page, charts, skill gap for any company type
 - [x] Login system and SQLite database (register, login, saved history, progress chart)
-- [ ] Roadmap and resume score
+- [x] Learning roadmap (week by week, prerequisites first) and resume score with ATS check
 - [ ] Admin panel and placement dashboard
 
 ## Security

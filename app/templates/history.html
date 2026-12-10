@@ -11,7 +11,7 @@
     {% endif %}
     <div class="scroll">
     <table>
-      <thead><tr><th>Date</th><th>Resume</th><th>Best fit</th><th>Match</th><th>Skills</th><th></th></tr></thead>
+      <thead><tr><th>Date</th><th>Resume</th><th>Best fit</th><th>Match</th><th>Skills</th><th>Resume score</th><th></th></tr></thead>
       <tbody>
       {% for r in rows %}
         <tr>
@@ -20,6 +20,7 @@
           <td>{{ r.best_company }}</td>
           <td>{{ r.best_score }}%</td>
           <td>{{ r.skill_count }}</td>
+          <td>{{ r.resume_score if r.resume_score is not none else '-' }}</td>
           <td class="actions">
             <a href="{{ url_for('history.view', analysis_id=r.id) }}">View</a>
             <form method="post" action="{{ url_for('history.delete', analysis_id=r.id) }}" class="inline">

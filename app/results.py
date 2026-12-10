@@ -1,7 +1,7 @@
 """Build the result page data and save analyses to the database."""
 import json
 
-from core.matcher import suggestions
+from core.roadmap import build_roadmap
 
 from .db import get_db
 
@@ -15,19 +15,20 @@ def group_by_category(skills: dict) -> dict:
     return {c: sorted(v) for c, v in sorted(grouped.items())}
 
 
-def result_context(result, checks, sections, categories) -> dict:
-    plans = {r["company_type"]: suggestions(r["missing"]) for r in result["ranking"]}
+def result_context(result, checks, sections, categories, resume_score=None) -> dict:
+    roadmaps = {r["company_type"]: build_roadmap(r["missing"]) for r in result["ranking"]}
     return {
-        "result": result, "plans": plans, "checks": checks, "sections": sections,
-        "skills_by_category": categories,
+        "result": result, "roadmaps": roadmaps, "checks": checks, "sections": sections,
+        "skills_by_category": categories, "resume_score": resume_score,
         "active": (result["best"] or result["ranking"][0])["company_type"],
     }
 
 
-def save_analysis(user_id, source_name, result, checks, sections, categories) -> int:
+def save_analysis(user_id, source_name, result, checks, sections, categories, resume_score=None) -> int:
     best = result["best"]
     payload = json.dumps({"result": result, "checks": checks,
-                          "sections": sections, "categories": categories})
+                          "sections": sections, "categories": categories,
+                          "resume_score": resume_score})
     db = get_db()
     cur = db.execute(
         "INSERT INTO analyses (user_id, source_name, best_company, best_score, skill_count, data) "

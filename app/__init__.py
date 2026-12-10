@@ -11,7 +11,7 @@ from core.matcher import analyze
 from core.resume_reader import SUPPORTED, parse_resume, parse_text
 from core.resume_score import score_resume
 
-from . import auth, db, history
+from . import admin, auth, db, history
 from .auth import login_required
 from .results import group_by_category, result_context, save_analysis
 from .security import check_csrf, csrf_token
@@ -41,6 +41,7 @@ def create_app(config=None):
     app.config.update(
         MAX_CONTENT_LENGTH=MAX_MB * 1024 * 1024,
         DATABASE=str(Path(app.instance_path) / "skillgap.db"),
+        DASHBOARD_MIN_STUDENTS=3,        # dashboard stays hidden until this many students have data
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("HTTPS_ONLY") == "1",   # set when deployed with https
@@ -56,6 +57,7 @@ def create_app(config=None):
     app.before_request(check_csrf)
     app.register_blueprint(auth.bp)
     app.register_blueprint(history.bp)
+    app.register_blueprint(admin.bp)
 
     def show_error(message, status=400):
         return render_template("index.html", error=message), status
@@ -127,6 +129,10 @@ def create_app(config=None):
     @app.errorhandler(413)
     def too_large(_):
         return show_error(f"File is too large. Maximum size is {MAX_MB} MB.", 413)
+
+    @app.errorhandler(403)
+    def forbidden(_):
+        return render_template("error.html", message="You do not have permission to open this page."), 403
 
     @app.errorhandler(404)
     def not_found(_):

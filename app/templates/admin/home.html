@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Admin - Skill Gap Analyzer{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Admin panel</h1>
+  <div class="kpis">
+    <div class="kpi"><span class="num">{{ counts.skills }}</span><span class="muted">skills</span></div>
+    <div class="kpi"><span class="num">{{ counts.companies }}</span><span class="muted">company types</span></div>
+    <div class="kpi"><span class="num">{{ counts.users }}</span><span class="muted">users</span></div>
+    <div class="kpi"><span class="num">{{ counts.analyses }}</span><span class="muted">analyses</span></div>
+  </div>
+  <p>
+    <a class="btn" href="{{ url_for('admin.dashboard') }}">Placement dashboard</a>
+    <a class="btn secondary" href="{{ url_for('admin.skills') }}">Manage skills</a>
+    <a class="btn secondary" href="{{ url_for('admin.companies') }}">Manage company types</a>
+  </p>
+</section>
+
+<section class="card">
+  <h2>Recent admin actions</h2>
+  {% if log %}
+  <div class="scroll">
+  <table>
+    <thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for l in log %}
+      <tr><td class="nowrap">{{ l.created_at }}</td><td>{{ l.name or 'deleted user' }}</td><td>{{ l.action }}</td><td>{{ l.detail }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">No changes made yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} - Admin{% endblock %}
+{% block content %}
+<section class="card">
+  <p><a href="{{ url_for('admin.companies') }}">&larr; Company types</a></p>
+  <h1>{{ name }}</h1>
+  <p class="muted">Changes apply to new analyses straight away. Results already saved in history keep their old numbers.</p>
+
+  <form method="post" action="{{ url_for('admin.company') }}" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="name" value="{{ name }}">
+
+    <label for="examples">Example companies (separate with commas, at most 8)</label>
+    <input type="text" id="examples" name="examples" value="{{ examples }}">
+
+    <h2>Required skills</h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Skill</th><th>Weight (1 to 5)</th><th>Remove</th></tr></thead>
+      <tbody>
+      {% for skill, weight in rows %}
+        <tr>
+          <td>{{ skill }}<input type="hidden" name="skill" value="{{ skill }}"></td>
+          <td><input type="number" name="weight" min="1" max="5" value="{{ weight }}" required aria-label="Weight for {{ skill }}"></td>
+          <td><input type="checkbox" name="remove" value="{{ skill }}" aria-label="Remove {{ skill }}"></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    <h3>Add a skill</h3>
+    <select name="new_skill" aria-label="Skill to add">
+      <option value="">-- choose a skill --</option>
+      {% for s in available %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+    </select>
+    <input type="number" name="new_weight" min="1" max="5" value="3" aria-label="Weight of the new skill">
+
+    <button type="submit" class="btn">Save changes</button>
+  </form>
+</section>
+{% endblock %}

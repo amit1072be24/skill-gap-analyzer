@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Placement dashboard - Admin{% endblock %}
+{% block content %}
+<section class="card">
+  <p><a href="{{ url_for('admin.home') }}">&larr; Admin panel</a></p>
+  <h1>Placement dashboard</h1>
+  <p class="muted">Combined numbers for the whole batch, based on each student's latest analysis. No individual resumes are shown, and admin accounts are not counted.</p>
+</section>
+
+{% if not stats.enough %}
+<section class="card">
+  <h2>Not enough data yet</h2>
+  <p>The dashboard needs at least {{ stats.min_students }} students with an analysis, so nobody can be identified from the numbers. Right now: {{ stats.analysed }} of {{ stats.registered }} registered students.</p>
+  <p class="muted">For a demo, create sample students with <code>python demodata.py</code> in the terminal.</p>
+</section>
+{% else %}
+
+<section class="kpis">
+  <div class="card kpi"><span class="num">{{ stats.analysed }}</span><span class="muted">students analysed (of {{ stats.registered }})</span></div>
+  <div class="card kpi"><span class="num">{{ stats.analyses }}</span><span class="muted">analyses in total</span></div>
+  <div class="card kpi"><span class="num">{{ stats.avg_match }}%</span><span class="muted">average best match</span></div>
+  <div class="card kpi"><span class="num">{{ stats.avg_resume_score if stats.avg_resume_score is not none else '-' }}</span><span class="muted">average resume score</span></div>
+  <div class="card kpi"><span class="num">{{ stats.avg_skills }}</span><span class="muted">average skills found</span></div>
+</section>
+
+<section class="card">
+  <h2>Where to focus training</h2>
+  <p>The most common missing skills are
+    <strong>{% for s, c, p in stats.top_missing[:3] %}{{ s }}{% if not loop.last %}, {% endif %}{% endfor %}</strong>.
+    A workshop on these would help the most students.</p>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <h2>Best-fit company type</h2>
+    <canvas id="fitChart" height="220"></canvas>
+  </div>
+  <div class="card">
+    <h2>Resume score spread</h2>
+    <canvas id="scoreChart" height="220"></canvas>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Most common missing skills</h2>
+  <p class="muted small">Skills the student's best-fit company type needs but the resume does not show.</p>
+  <canvas id="missingChart" height="140"></canvas>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Skill</th><th>Students missing it</th><th>Share of batch</th></tr></thead>
+    <tbody>
+    {% for s, c, p in stats.top_missing %}
+      <tr><td>{{ s }}</td><td>{{ c }}</td><td>{{ p }}%</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <h2>Most common skills</h2>
+    <table>
+      <thead><tr><th>Skill</th><th>Students</th><th>Share</th></tr></thead>
+      <tbody>{% for s, c, p in stats.top_have %}<tr><td>{{ s }}</td><td>{{ c }}</td><td>{{ p }}%</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Resume basics</h2>
+    <p class="muted small">Share of resumes that have each item.</p>
+    <table>
+      <tbody>{% for label, p in stats.basics %}<tr><td>{{ label }}</td><td>{{ p }}%</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const fit = {{ stats.best_fit | tojson }};
+  const missing = {{ stats.top_missing | tojson }};
+  const buckets = {{ stats.buckets | tojson }};
+  const colors = ['#4f46e5', '#16a34a', '#f59e0b', '#dc2626', '#0891b2', '#7c3aed', '#64748b', '#db2777'];
+
+  new Chart(document.getElementById('fitChart'), {
+    type: 'doughnut',
+    data: { labels: fit.map(x => x[0]), datasets: [{ data: fit.map(x => x[1]), backgroundColor: colors }] }
+  });
+  new Chart(document.getElementById('scoreChart'), {
+    type: 'bar',
+    data: { labels: buckets.map(x => x[0]), datasets: [{ label: 'Students', data: buckets.map(x => x[1]), backgroundColor: '#4f46e5' }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+  new Chart(document.getElementById('missingChart'), {
+    type: 'bar',
+    data: { labels: missing.map(x => x[0]), datasets: [{ label: 'Students missing it', data: missing.map(x => x[1]), backgroundColor: '#dc2626' }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

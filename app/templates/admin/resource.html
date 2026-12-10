@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Learning resource - Admin{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <p><a href="{{ url_for('admin.skills') }}">&larr; Skills</a></p>
+  <h1>Learning resource: {{ skill }}</h1>
+  <form method="post" action="{{ url_for('admin.resource') }}" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="skill" value="{{ skill }}">
+    <label for="learn">Learn from</label>
+    <input type="text" id="learn" name="learn" maxlength="200" value="{{ info.get('learn', '') }}">
+    <label for="practice">Practice on</label>
+    <input type="text" id="practice" name="practice" maxlength="200" value="{{ info.get('practice', '') }}">
+    <label for="weeks">Weeks to learn (1 to 52)</label>
+    <input type="number" id="weeks" name="weeks" min="1" max="52" required value="{{ info.get('weeks', '') }}">
+    <button type="submit" class="btn">Save</button>
+  </form>
+</section>
+{% endblock %}

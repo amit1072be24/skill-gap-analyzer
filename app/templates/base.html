@@ -14,6 +14,7 @@
       {% if g.user %}
         <span>Hi, {{ g.user.name }}</span>
         <a href="{{ url_for('history.list_history') }}">My history</a>
+        {% if g.user.role == 'admin' %}<a href="{{ url_for('admin.home') }}">Admin</a>{% endif %}
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <button type="submit" class="linklike">Log out</button>

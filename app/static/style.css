@@ -64,3 +64,16 @@ a { color:var(--brand); }
 details { margin:14px 0; }
 summary { cursor:pointer; font-weight:600; margin-bottom:8px; }
 ol { padding-left:20px; }
+
+/* ---- Part 7: admin panel and dashboard ---- */
+.notice.error { background:#fee2e2; color:#991b1b; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:18px; }
+.kpis .card { margin-bottom:0; }
+.kpi { display:flex; flex-direction:column; gap:2px; padding:14px 18px; }
+.kpi .num { font-size:1.9rem; font-weight:700; color:var(--brand); line-height:1.1; }
+.inline-form input[type=text], .inline-form input[type=number], .inline-form select,
+td input[type=number], .card select {
+  padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; }
+.inline-form input[type=text] { width:100%; max-width:520px; }
+td input[type=number] { width:80px; }
+code { background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:1px 6px; }

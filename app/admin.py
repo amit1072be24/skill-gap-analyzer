@@ -184,3 +184,52 @@ def company():
     available = sorted(set(datastore.skill_categories()) - set(info["skills"]))
     return render_template("admin/company.html", name=name, rows=rows, available=available,
                            examples=", ".join(info.get("examples", [])))
+
+
+# ---------- users: block and unblock students ----------
+@bp.route("/users")
+@admin_required
+def users():
+    q = request.args.get("q", "").strip()[:100]
+    sql = ("SELECT u.id, u.name, u.email, u.role, u.blocked, u.created_at, "
+           "(SELECT COUNT(*) FROM analyses a WHERE a.user_id = u.id) AS analyses FROM users u")
+    params = []
+    if q:
+        like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        sql += " WHERE u.email LIKE ? ESCAPE '\\' OR u.name LIKE ? ESCAPE '\\'"
+        params = [like, like]
+    sql += " ORDER BY u.id DESC LIMIT 100"
+    rows = [dict(r) for r in get_db().execute(sql, params).fetchall()]
+    return render_template("admin/users.html", rows=rows, q=q)
+
+
+def _set_blocked(blocked):
+    q = request.form.get("q") or None
+    try:
+        user_id = int(request.form.get("user_id", ""))
+    except ValueError:
+        return _fail("Invalid user.", "admin.users", q=q)
+    db = get_db()
+    row = db.execute("SELECT id, email, role FROM users WHERE id = ?", (user_id,)).fetchone()
+    if row is None:
+        return _fail("User not found.", "admin.users", q=q)
+    if blocked and row["role"] != "student":
+        return _fail("Only student accounts can be blocked. Change an admin to a student first.",
+                     "admin.users", q=q)
+    db.execute("UPDATE users SET blocked = ? WHERE id = ?", (1 if blocked else 0, user_id))
+    db.commit()
+    log_action("Blocked student" if blocked else "Unblocked student", row["email"])
+    flash(f"{row['email']} {'blocked' if blocked else 'unblocked'}.", "success")
+    return redirect(url_for("admin.users", q=q))
+
+
+@bp.post("/users/block")
+@admin_required
+def block_user():
+    return _set_blocked(True)
+
+
+@bp.post("/users/unblock")
+@admin_required
+def unblock_user():
+    return _set_blocked(False)

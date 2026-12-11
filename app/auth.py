@@ -39,9 +39,12 @@ def load_user():
     user_id = session.get("user_id")
     if user_id is not None:
         row = get_db().execute(
-            "SELECT id, name, email, role FROM users WHERE id = ?", (user_id,)).fetchone()
+            "SELECT id, name, email, role, blocked FROM users WHERE id = ?", (user_id,)).fetchone()
         if row is None:
             session.clear()
+        elif row["blocked"]:
+            session.clear()                      # blocked while logged in: logged out on the next click
+            flash("Your account has been blocked. Please contact the administrator.", "error")
         else:
             g.user = dict(row)
 
@@ -106,6 +109,9 @@ def login():
 
         user = get_db().execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         password_ok = check_password_hash(user["password_hash"] if user else DUMMY_HASH, password)
+        if user and password_ok and user["blocked"]:
+            return render_template("login.html", email=email, next=nxt,
+                                   error="This account has been blocked. Please contact the administrator."), 403
         if user and password_ok:
             _FAILS.pop(key, None)
             session.clear()                       # new session after login

@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
     email         TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role          TEXT NOT NULL DEFAULT 'student',
+    blocked       INTEGER NOT NULL DEFAULT 0,
     created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS analyses (
@@ -55,5 +56,8 @@ def init_db(app):
     Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(app.config["DATABASE"])) as conn:
         conn.executescript(SCHEMA)
+        # Databases created before blocking existed get the new column added
+        if "blocked" not in [r[1] for r in conn.execute("PRAGMA table_info(users)")]:
+            conn.execute("ALTER TABLE users ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0")
         conn.commit()
     app.teardown_appcontext(close_db)

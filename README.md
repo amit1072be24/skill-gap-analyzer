@@ -12,6 +12,7 @@ which skills you already have and which you are missing, with a learning roadmap
 - Resume score and ATS check
 - Student login with saved history
 - Admin panel to manage skills, company types and weights (no code changes needed)
+- Admins can block and unblock student accounts
 - Placement cell dashboard with batch-wide skill gaps (combined numbers only)
 
 ## Tech stack
@@ -40,7 +41,9 @@ python -m unittest discover tests
 
 ## Admin and dashboard
 ```
-python promote.py you@example.com    # register on the website first, then make yourself admin
+python createadmin.py                # create a separate owner/admin account (asks name, email, password)
+python promote.py --list             # show every account and its role
+python promote.py you@example.com    # or upgrade an account that is already registered
 python demodata.py                   # add 24 fake demo students for the dashboard
 python demodata.py --remove          # delete the demo students
 ```

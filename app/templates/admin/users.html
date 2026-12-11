@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Users - Admin{% endblock %}
+{% block content %}
+<section class="card">
+  <p><a href="{{ url_for('admin.home') }}">&larr; Admin panel</a></p>
+  <h1>Users</h1>
+  <p class="muted">A blocked student cannot log in, and is logged out on their next click. Their saved data is kept, and you can unblock them at any time. Admin accounts cannot be blocked.</p>
+
+  <form method="get" action="{{ url_for('admin.users') }}" class="inline-form">
+    <label for="q" class="sr">Search by name or email</label>
+    <input type="text" id="q" name="q" value="{{ q }}" maxlength="100" placeholder="Search by name or email">
+    <button type="submit" class="btn secondary">Search</button>
+  </form>
+
+  {% if rows %}
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Analyses</th><th>Registered</th><th></th></tr></thead>
+    <tbody>
+    {% for u in rows %}
+      <tr>
+        <td>{{ u.name }}</td>
+        <td>{{ u.email }}</td>
+        <td>{{ u.role }}</td>
+        <td>{% if u.blocked %}<span class="chip bad">blocked</span>{% else %}<span class="chip good">active</span>{% endif %}</td>
+        <td>{{ u.analyses }}</td>
+        <td class="nowrap">{{ u.created_at[:10] }}</td>
+        <td class="actions">
+          {% if u.role == 'student' %}
+          <form method="post" action="{{ url_for('admin.unblock_user' if u.blocked else 'admin.block_user') }}" class="inline"
+                {% if not u.blocked %}onsubmit="return confirm('Block this student? They will not be able to log in.');"{% endif %}>
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="user_id" value="{{ u.id }}">
+            <input type="hidden" name="q" value="{{ q }}">
+            <button type="submit" class="linklike {{ '' if u.blocked else 'danger' }}">{{ 'Unblock' if u.blocked else 'Block' }}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted small">Showing the newest 100 matching users.</p>
+  {% else %}
+  <p class="muted">No users found.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -4,7 +4,7 @@ import re
 import sys
 from pathlib import Path
 
-from core.skill_extractor import extract_skills
+from core.skill_extractor import apply_implications, extract_skills, find_skills
 
 SUPPORTED = {".pdf", ".docx", ".txt"}
 
@@ -23,9 +23,18 @@ SECTION_HEADINGS = {
 }
 HEADING_LOOKUP = {h: name for name, heads in SECTION_HEADINGS.items() for h in heads}
 
-# Skills that are also normal English words / letters: trust them only
-# when they appear in the Skills section (fixes "go-getter" -> Go).
-AMBIGUOUS_SKILLS = {"go", "c"}
+# Skills that are also normal English words or single letters ("go-getter", "I react
+# quickly", "Grade C"). Outside the Skills section they only count when written the way
+# the technology is written: capital letter, standing alone.
+AMBIGUOUS_SKILLS = {
+    "go": r"(?<![A-Za-z0-9])Go(?![A-Za-z0-9\-])",
+    "c": r"(?<![A-Za-z0-9])C(?![A-Za-z0-9+#\-])",
+    "react": r"(?<![A-Za-z0-9])React(?:JS|\.js|\s?JS)?(?![A-Za-z0-9])",
+}
+
+MAX_PDF_PAGES = 10                          # a resume is never longer than this
+MAX_DOCX_UNCOMPRESSED = 50 * 1024 * 1024    # protects against "zip bomb" files
+MAX_DOCX_ENTRIES = 1000
 
 
 # ---------- 1. Reading files ----------
@@ -33,13 +42,26 @@ def read_pdf(path) -> str:
     import pdfplumber
     pages = []
     with pdfplumber.open(path) as pdf:
-        for page in pdf.pages:
+        for page in pdf.pages[:MAX_PDF_PAGES]:
             pages.append(page.extract_text() or "")
     return "\n".join(pages)
 
 
+def _check_docx_size(path):
+    """A .docx is a zip file. Refuse files that would expand to an enormous size."""
+    import zipfile
+    try:
+        with zipfile.ZipFile(path) as z:
+            infos = z.infolist()
+    except zipfile.BadZipFile:
+        raise ValueError("This is not a valid Word (.docx) file.") from None
+    if len(infos) > MAX_DOCX_ENTRIES or sum(i.file_size for i in infos) > MAX_DOCX_UNCOMPRESSED:
+        raise ValueError("This Word file is too large or not a normal resume.")
+
+
 def read_docx(path) -> str:
     import docx
+    _check_docx_size(path)
     document = docx.Document(path)
     lines = [p.text for p in document.paragraphs]
     for table in document.tables:           # many resumes put skills in tables
@@ -111,14 +133,15 @@ def parse_text(text: str) -> dict:
     # Ignore the header block (name, email, github.com/... link) when
     # detecting skills, otherwise a GitHub URL would count as the GitHub skill.
     body = "\n".join(v for k, v in sections.items() if k != "header") if len(sections) > 1 else text
-    skills = extract_skills(body)
+    found = find_skills(body)
 
-    # Keep ambiguous skills (go, c) only if listed in the Skills section
-    if "skills" in sections:
-        listed = extract_skills(sections["skills"])
-        for s in AMBIGUOUS_SKILLS:
-            if s in skills and s not in listed:
-                del skills[s]
+    # Ambiguous words (go, c, react) count if listed in the Skills section,
+    # or if written like the technology ("React", "Go") somewhere in the resume.
+    listed = set(extract_skills(sections["skills"])) if "skills" in sections else set()
+    for skill, pattern in AMBIGUOUS_SKILLS.items():
+        if skill in found and skill not in listed and not re.search(pattern, body):
+            del found[skill]
+    skills = apply_implications(found)       # after filtering, so a false React gives no JavaScript
 
     return {
         "text": text,

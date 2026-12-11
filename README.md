@@ -39,6 +39,23 @@ python run.py          # then open http://127.0.0.1:5000
 python -m unittest discover tests
 ```
 
+## Testing
+```
+python -m unittest discover tests
+```
+110 automatic tests cover the skill extractor, resume reader, matcher, roadmap, resume score, login,
+history, admin panel, dashboard, blocking, and security.
+- `tests/samples/` holds 11 different resumes (messy layouts, spelling variations, and one full of
+  tricky words such as "go-getter" and "express my interest"). `expected.json` lists the skills that must
+  be found and must not be found: 98 of 98 expected skills found, 0 of 32 forbidden skills found.
+- `tests/test_robustness.py` checks corrupt, empty, oversized, scanned and oddly named files.
+
+## Known limitations
+- Only skills listed in the database are found (the admin can add more).
+- Keyword matching cannot judge how well someone knows a skill.
+- Scanned image resumes need OCR, which is not included.
+- The resume score is a rule-based estimate, not a real company ATS.
+
 ## Admin and dashboard
 ```
 python createadmin.py                # create a separate owner/admin account (asks name, email, password)

@@ -21,6 +21,7 @@
   <h1>{{ result.best.company_type }} <span class="score">{{ result.best.score }}%</span></h1>
   {% if result.best.examples %}<p class="muted">Examples: {{ result.best.examples | join(', ') }}</p>{% endif %}
   <a class="btn secondary" href="{{ url_for('index') }}">Analyse another resume</a>
+  <button type="button" class="btn secondary" onclick="window.print()">Print / save as PDF</button>
 </section>
 
 <section class="grid">

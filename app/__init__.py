@@ -14,6 +14,7 @@ from core.resume_score import score_resume
 from . import admin, auth, db, history
 from .auth import login_required
 from .results import group_by_category, result_context, save_analysis
+from .sample import SAMPLE_RESUME
 from .security import check_csrf, csrf_token
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,6 +55,7 @@ def create_app(config=None):
     UPLOAD_DIR.mkdir(exist_ok=True)
     db.init_db(app)
     app.jinja_env.globals["csrf_token"] = csrf_token
+    app.jinja_env.globals["sample_resume"] = SAMPLE_RESUME
     app.before_request(check_csrf)
     app.register_blueprint(auth.bp)
     app.register_blueprint(history.bp)
@@ -133,6 +135,11 @@ def create_app(config=None):
     @app.errorhandler(403)
     def forbidden(_):
         return render_template("error.html", message="You do not have permission to open this page."), 403
+
+    @app.errorhandler(500)
+    def server_error(_):
+        # The real error is logged for the developer; the visitor never sees technical details
+        return render_template("error.html", message="Something went wrong on our side. Please try again."), 500
 
     @app.errorhandler(404)
     def not_found(_):

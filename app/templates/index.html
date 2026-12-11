@@ -7,7 +7,7 @@
 
   {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
 
-  <form method="post" action="{{ url_for('analyze_resume') }}" enctype="multipart/form-data">
+  <form method="post" action="{{ url_for('analyze_resume') }}" enctype="multipart/form-data" id="analyseForm">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <label for="resume_file">Resume file (PDF, DOCX, TXT, max 5 MB)</label>
     <input type="file" id="resume_file" name="resume_file" accept=".pdf,.docx,.txt">
@@ -17,9 +17,37 @@
     <label for="resume_text" class="sr">Resume text</label>
     <textarea id="resume_text" name="resume_text" rows="10" placeholder="Paste your resume text here..."></textarea>
 
-    <button type="submit" class="btn">Analyse resume</button>
+    <p id="formNote" class="muted small" aria-live="polite"></p>
+    <button type="submit" class="btn" id="analyseButton">Analyse resume</button>
+    <button type="button" class="btn secondary" id="fillSample">Fill with a sample resume</button>
   </form>
 </section>
+
+<script>
+  const form = document.getElementById('analyseForm');
+  const button = document.getElementById('analyseButton');
+  const fileInput = document.getElementById('resume_file');
+  const textArea = document.getElementById('resume_text');
+  const note = document.getElementById('formNote');
+  const MAX_BYTES = 5 * 1024 * 1024;
+
+  document.getElementById('fillSample').addEventListener('click', () => {
+    textArea.value = {{ sample_resume | tojson }};
+    fileInput.value = '';
+    note.textContent = 'A sample resume was added. Click "Analyse resume" to try it.';
+  });
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (file && file.size > MAX_BYTES) {
+      fileInput.value = '';
+      note.textContent = 'That file is larger than 5 MB. Please choose a smaller one.';
+    } else {
+      note.textContent = '';
+    }
+  });
+  form.addEventListener('submit', () => { button.disabled = true; button.textContent = 'Analysing...'; });
+  window.addEventListener('pageshow', () => { button.disabled = false; button.textContent = 'Analyse resume'; });
+</script>
 {% else %}
 <section class="card narrow">
   <h1>Skill Gap Analyzer</h1>
